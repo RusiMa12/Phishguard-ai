@@ -52,7 +52,7 @@ def create_frontend_zip() -> bytes:
     return zip_buffer.getvalue()
 
 
-def deploy_site(token: str, site_name: str = "phishguard-ai-soc") -> dict:
+def deploy_site(token: str, site_name: str = "phishguard-ai-soc", site_id: str = "") -> dict:
     if not token:
         raise ValueError("Netlify shaxsiy kirish tokeni (Personal Access Token) topilmadi.")
 
@@ -65,10 +65,13 @@ def deploy_site(token: str, site_name: str = "phishguard-ai-soc") -> dict:
         "Content-Type": "application/zip",
     }
 
-    print("🚀 2. Netlify API orqali sayt yaratilmoqda va yuklanmoqda...")
-    # Netlify zip deployment endpoint
-    deploy_url = f"{NETLIFY_API_BASE}/sites"
-    
+    if site_id:
+        print(f"🚀 2. Mavjud Netlify saytiga ({site_id}) yangilanish yuklanmoqda...")
+        deploy_url = f"{NETLIFY_API_BASE}/sites/{site_id}/deploys"
+    else:
+        print("🚀 2. Netlify API orqali yangi sayt yaratilmoqda va yuklanmoqda...")
+        deploy_url = f"{NETLIFY_API_BASE}/sites"
+
     response = requests.post(deploy_url, data=zip_bytes, headers=headers, timeout=60)
     
     if response.status_code not in (200, 201):
@@ -87,6 +90,7 @@ def main():
     parser = argparse.ArgumentParser(description="Deploy PhishGuard AI frontend to Netlify")
     parser.add_argument("--token", help="Netlify Personal Access Token", default=os.environ.get("NETLIFY_AUTH_TOKEN"))
     parser.add_argument("--name", help="Custom site subdomain", default="")
+    parser.add_argument("--site-id", help="Existing Netlify Site ID to update", default=os.environ.get("NETLIFY_SITE_ID", ""))
     args = parser.parse_args()
 
     token = args.token or os.environ.get("NETLIFY_AUTH_TOKEN")
@@ -102,10 +106,10 @@ def main():
         sys.exit(1)
 
     try:
-        data = deploy_site(token, args.name)
-        url = data.get("ssl_url") or data.get("url")
+        data = deploy_site(token, args.name, args.site_id)
+        url = data.get("ssl_url") or data.get("deploy_ssl_url") or data.get("url")
         admin_url = data.get("admin_url")
-        site_id = data.get("id")
+        site_id = data.get("site_id") or data.get("id")
 
         print("=" * 60)
         print("✅ TABRIKLAYMIZ! SAYT NETLIFY'GA MUVAFFAQIYATLI JOYLASHTIRILDI!")
