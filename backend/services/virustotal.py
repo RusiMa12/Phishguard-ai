@@ -30,8 +30,11 @@ REQUEST_TIMEOUT = 15  # секунд - не даём запросу зависн
 
 
 def get_api_key():
-    """Читает ключ из переменной окружения. None, если не настроен."""
-    return os.environ.get("VIRUSTOTAL_API_KEY") or None
+    """Читает ключ из переменной окружения. None, если не настроен или указан шаблон."""
+    key = (os.environ.get("VIRUSTOTAL_API_KEY") or "").strip()
+    if not key or "YOUR_" in key.upper() or key.startswith("<") or len(key) < 16:
+        return None
+    return key
 
 
 def is_configured() -> bool:

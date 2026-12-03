@@ -172,10 +172,13 @@ def run_tests():
 
     # --- 10. Rate limiting ---
     print("\n[10] Rate limiting (this takes a moment)")
+    rl_limit = int((sys_status.get("rate_limiter") or {}).get("max_requests", 20))
     statuses = []
-    for _ in range(25):
+    for _ in range(rl_limit + 5):
         resp = requests.post(f"{BASE_URL}/api/analyze", json={"url": "https://example.com"}, timeout=10)
         statuses.append(resp.status_code)
+        if resp.status_code == 429:
+            break
     check("rate limit triggers a 429 within rapid requests", 429 in statuses, f"statuses seen: {set(statuses)}")
 
     # --- Summary ---

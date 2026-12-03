@@ -10223,7 +10223,7 @@ function openSocReport(type, data) {
 
 
 
-      repHashesVal.innerHTML = `<strong>Domain:</strong> ${escapeHtml(data.hostname || "N/A")}&nbsp;&nbsp;|&nbsp;&nbsp;<strong>Protocol:</strong> ${(data.url && data.url.startsWith("https") ? "HTTPS (Encrypted)" : "HTTP (Unencrypted)")}`;
+      repHashesVal.innerHTML = `<strong>Domain:</strong> ${escapeHtml(data.features?.hostname || data.hostname || "N/A")}&nbsp;&nbsp;|&nbsp;&nbsp;<strong>Protocol:</strong> ${(data.url && data.url.startsWith("https") ? "HTTPS (Encrypted)" : "HTTP (Unencrypted)")}`;
 
 
 
@@ -10243,7 +10243,7 @@ function openSocReport(type, data) {
 
 
 
-    if (repTargetName) repTargetName.textContent = `${data.file_name} (${formatFileSize(data.file_size || 0)})`;
+    if (repTargetName) repTargetName.textContent = `${data.filename || data.file_name || "sample.exe"} (${formatFileSize(data.file_size_bytes ?? data.file_size ?? 0)})`;
 
 
 
@@ -10279,7 +10279,7 @@ function openSocReport(type, data) {
 
 
 
-    if (repTargetName) repTargetName.textContent = `${data.file_name || "app.apk"} [${data.package_name || "unknown"}${ver}]`;
+    if (repTargetName) repTargetName.textContent = `${data.filename || data.file_name || "app.apk"} [${data.package_name || "unknown"}${ver}]`;
 
 
 
@@ -17615,7 +17615,8 @@ class QuishingEngine {
 
       try {
 
-        const detector = new BarcodeDetector({ formats: ["qr_code"] });
+        this.barcodeDetector = this.barcodeDetector || new BarcodeDetector({ formats: ["qr_code"] });
+      const detector = this.barcodeDetector;
 
         const barcodes = await detector.detect(canvas);
 
@@ -17797,7 +17798,8 @@ class QuishingEngine {
 
     if ("BarcodeDetector" in window && video.readyState >= 2) {
 
-      const detector = new BarcodeDetector({ formats: ["qr_code"] });
+      this.barcodeDetector = this.barcodeDetector || new BarcodeDetector({ formats: ["qr_code"] });
+      const detector = this.barcodeDetector;
 
       detector.detect(video).then((barcodes) => {
 
@@ -18668,7 +18670,8 @@ class CyberLabManager {
       }
       tacticalAudio.playSuccessChime();
       feedbackHeader.className = "feedback-header success";
-      feedbackHeader.innerHTML = `🎉 TO'G'RI TOPDINGIZ! (${this.usedHints[this.currentIdx] ? "+75 ball [Maslahat ishlatildi]" : "+100 ball"})`;
+      const earnedVal = this.usedHints[this.currentIdx] ? Math.max(50, sc.points - 25) : sc.points;
+      feedbackHeader.innerHTML = `🎉 TO'G'RI TOPDINGIZ! (+${earnedVal} ball${this.usedHints[this.currentIdx] ? " [Maslahat ishlatildi]" : ""})`;
     } else {
       if (this.userAnswers[this.currentIdx] === undefined) {
         this.userAnswers[this.currentIdx] = false;
@@ -18859,11 +18862,11 @@ class YaraRuleManager {
 
       threat_level: scanResult.risk_level || "HIGH",
 
-      risk_score: scanResult.final_risk_score || scanResult.risk_score || 85,
+      risk_score: scanResult.final_score ?? scanResult.risk_score ?? scanResult.final_risk_score ?? 85,
 
       sha256: scanResult.sha256 || "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
 
-      reasons: scanResult.reasons || []
+      reasons: scanResult.reasons || scanResult.indicators || []
 
     };
 

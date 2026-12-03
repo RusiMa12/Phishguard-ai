@@ -27,6 +27,16 @@ while ($true) {
             Start-Sleep -Seconds 3
             
             & $git add . 2>$null
+
+            # GitHub 100MB limit himoyasi: 95 MB dan katta fayllarni staging'dan chiqarish
+            $stagedFiles = & $git diff --cached --name-only 2>$null
+            foreach ($f in $stagedFiles) {
+                $fullPath = Join-Path $projectDir $f
+                if ((Test-Path $fullPath) -and ((Get-Item $fullPath).Length -gt 95MB)) {
+                    Write-Host "[Ogohlantirish] $f fayli 95 MB dan katta — GitHub limitidan oshmasligi uchun o'tkazib yuborildi." -ForegroundColor Red
+                    & $git reset HEAD -- $f 2>$null | Out-Null
+                }
+            }
             
             $nowStr = (Get-Date).ToString("yyyy-MM-dd HH:mm:ss")
             $commitMsg = "auto: sync changes ($nowStr)"

@@ -156,53 +156,6 @@
     </div>
   </div>
 
-  <script>
-    const params = new URLSearchParams(window.location.search);
-    const targetUrl = params.get("url") || "Noma'lum manzil";
-    const reasonsRaw = params.get("reasons");
-    const brand = params.get("brand");
-
-    document.getElementById("blocked-url").textContent = targetUrl;
-
-    const listEl = document.getElementById("reasons-list");
-    listEl.innerHTML = "";
-
-    if (brand) {
-      const li = document.createElement("li");
-      li.textContent = `Brend soxtalashtirilgan: Ushbu sayt '${brand.toUpperCase()}' rasmiy portali emas!`;
-      listEl.appendChild(li);
-    }
-
-    if (reasonsRaw) {
-      try {
-        const reasons = JSON.parse(reasonsRaw);
-        reasons.slice(0, 3).forEach(r => {
-          const li = document.createElement("li");
-          li.textContent = r;
-          listEl.appendChild(li);
-        });
-      } catch (e) {}
-    }
-
-    if (listEl.children.length === 0) {
-      const li = document.createElement("li");
-      li.textContent = "Zararli scriptlar yoki soxta avtorizatsiya formasi aniqlangan.";
-      listEl.appendChild(li);
-    }
-
-    document.getElementById("btn-back").addEventListener("click", () => {
-      if (window.history.length > 1) {
-        window.history.back();
-      } else {
-        window.location.href = "https://www.google.com";
-      }
-    });
-
-    document.getElementById("btn-proceed").addEventListener("click", () => {
-      chrome.runtime.sendMessage({ action: "allow_bypass", url: targetUrl }, () => {
-        window.location.href = targetUrl;
-      });
-    });
-  </script>
+  <script src="blocked.js"></script>
 </body>
 </html>

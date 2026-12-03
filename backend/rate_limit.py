@@ -35,7 +35,7 @@ _redis_available = False
 if REDIS_URL:
     try:
         import redis
-        _redis_client = redis.from_url(REDIS_URL, socket_timeout=2.0, socket_connect_timeout=2.0)
+        _redis_client = redis.from_url(REDIS_URL, socket_timeout=0.5, socket_connect_timeout=0.5)
         _redis_client.ping()
         _redis_available = True
     except Exception as exc:

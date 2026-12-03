@@ -119,8 +119,13 @@ def generate_soc_pdf_report(
     now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     report_id = f"PG-SOC-{hashlib.md5(f'{now_str}_{scan_type}'.encode()).hexdigest()[:8].upper()}"
 
-    # Extract common fields
-    risk_score = target_data.get("risk_score") or target_data.get("final_score") or 0
+    # Extract common fields (preserve explicit 0 scores cleanly)
+    if target_data.get("final_score") is not None:
+        risk_score = target_data["final_score"]
+    elif target_data.get("risk_score") is not None:
+        risk_score = target_data["risk_score"]
+    else:
+        risk_score = 0
     risk_level = (target_data.get("risk_level") or "UNKNOWN").upper()
     classification = target_data.get("classification") or "Unknown"
 
@@ -249,15 +254,19 @@ def generate_soc_pdf_report(
 
     # Column 3: VirusTotal Intelligence
     vt_data = target_data.get("virustotal") or {}
-    vt_status = vt_data.get("status") or "not_found"
-    vt_mal = vt_data.get("malicious_count", 0)
+    vt_status = vt_data.get("status") or "not_configured"
+    vt_mal = vt_data.get("malicious", vt_data.get("malicious_count", 0))
     vt_total = vt_data.get("total_engines", 0)
-    if vt_status == "ok" and vt_total > 0:
-        vt_txt = f"{vt_mal} / {vt_total} Engines Flagged"
+    if vt_status in ("completed", "ok") and vt_total > 0:
+        vt_txt = f"{vt_mal} / {vt_total} Engines Flagged" if vt_mal > 0 else f"Clean (0 / {vt_total} Flags)"
     elif vt_status == "not_configured":
         vt_txt = "Local Engine Active (No VT Key)"
+    elif vt_status == "not_found":
+        vt_txt = "Unlisted on VT (Zero-Day / Local)"
+    elif vt_status == "pending":
+        vt_txt = "VT Scan Pending (Local Active)"
     else:
-        vt_txt = "Clean / Zero Prior Flags"
+        vt_txt = "VT Unavailable (Local Active)"
 
     canvas.text("3. Threat Intel (VirusTotal):", 390, 604, font="/F2", size=8, r=0.35, g=0.40, b=0.50)
     canvas.text(vt_txt, 390, 588, font="/F1", size=8, r=0.10, g=0.15, b=0.20)

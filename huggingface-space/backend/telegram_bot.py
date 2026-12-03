@@ -489,6 +489,7 @@ class PhishGuardTelegramBot:
 
         if text.startswith("/stats"):
             stats = get_dashboard_stats()
+            web_url = os.getenv("PUBLIC_WEB_URL", "https://phishguard-soc.netlify.app")
             stats_msg = (
                 "📊 <b>PHISHGUARD AI — SOC STATISTIKASI</b>\n"
                 "━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -499,7 +500,7 @@ class PhishGuardTelegramBot:
                 f"🚨 Aniqlangan tahdidlar: <b>{stats['threats_detected']} ta</b>\n"
                 f"📉 O'rtacha xavf darajasi: <b>{stats['average_risk']} / 100</b>\n"
                 "━━━━━━━━━━━━━━━━━━━━━━\n"
-                "🌐 <i>Web-interfeys: http://127.0.0.1:8000</i>"
+                f"🌐 <i>Web-interfeys: {web_url}</i>"
             )
             self.send_message(chat_id, stats_msg, reply_to_message_id=msg_id)
             return
@@ -523,11 +524,12 @@ class PhishGuardTelegramBot:
                 return
 
             if file_size > TELEGRAM_MAX_DOWNLOAD_BYTES:
+                web_url = os.getenv("PUBLIC_WEB_URL", "https://phishguard-soc.netlify.app")
                 self.send_message(
                     chat_id,
                     f"⚠️ <b>Fayl hajmi juda katta:</b> {file_size // (1024*1024)} MB.\n"
                     "Telegram Bot API cheklovi tufayli bot faqat 20 MB gacha bo'lgan fayllarni qabul qiladi. "
-                    "Kattaroq fayllar (50 MB gacha) uchun Web-interfeysimizdan foydalaning: http://127.0.0.1:8000",
+                    f"Kattaroq fayllar (50 MB gacha) uchun Web-interfeysimizdan foydalaning: {web_url}",
                     reply_to_message_id=msg_id
                 )
                 return
@@ -585,8 +587,20 @@ class PhishGuardTelegramBot:
                 )
 
     # -------------------------------------------------------------
-    # Polling Loop
+    # Polling Loop & Webhook Update Processor
     # -------------------------------------------------------------
+
+    def process_update(self, update: Dict[str, Any]):
+        """Processes a single Telegram Update payload (shared by polling and webhook)."""
+        if "message" in update:
+            self.handle_message(update["message"])
+
+    def delete_webhook(self):
+        """Ensures any stale webhook is removed before starting getUpdates long-polling."""
+        try:
+            self.session.post(f"{self.api_base}/deleteWebhook", timeout=10)
+        except Exception:
+            pass
 
     def run_polling(self):
         """Main long-polling loop."""
@@ -594,6 +608,7 @@ class PhishGuardTelegramBot:
             logger.error("❌ Telegram botga ulanib bo'lmadi! Iltimos, Bot Tokenni tekshiring.")
             return
 
+        self.delete_webhook()
         username = self.bot_info.get("username", "UnknownBot")
         first_name = self.bot_info.get("first_name", "Bot")
         init_db()
@@ -622,8 +637,7 @@ class PhishGuardTelegramBot:
                 updates = data.get("result", [])
                 for update in updates:
                     offset = max(offset, update["update_id"] + 1)
-                    if "message" in update:
-                        self.handle_message(update["message"])
+                    self.process_update(update)
 
             except requests.exceptions.RequestException as e:
                 logger.warning(f"Network warning (retrying in 5s): {e}")

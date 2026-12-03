@@ -77,6 +77,26 @@ def predict_probability(features: dict):
     return float(probability)
 
 
+def predict_probabilities_batch(features_list: list[dict]) -> list:
+    """Векторизованное пакетное предсказание для списка признаков URL (например, для Brand Radar)."""
+    if not features_list:
+        return []
+    bundle = _load_model()
+    if bundle is None:
+        return [None] * len(features_list)
+
+    model = bundle["model"]
+    feature_columns = bundle["feature_columns"]
+    import pandas as pd
+    rows = []
+    for feats in features_list:
+        vec = features_to_vector(feats)
+        rows.append([vec[col] for col in feature_columns])
+    df = pd.DataFrame(rows, columns=feature_columns)
+    probs = model.predict_proba(df)[:, 1]
+    return [float(p) for p in probs]
+
+
 # Проверка при прямом запуске: python ml_url_model.py
 if __name__ == "__main__":
     from url_features import extract_features

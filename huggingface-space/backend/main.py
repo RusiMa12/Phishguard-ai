@@ -21,7 +21,10 @@ main.py
 где адрес уже не будет 127.0.0.1.
 """
 
+import os
 import sys
+import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -51,10 +54,31 @@ from api.routes import router as api_router
 # сервера, если её ещё нет. Файл базы: data/phishguard.db
 init_db()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Starts integrated Telegram SOC Bot polling worker when TELEGRAM_BOT_TOKEN is configured."""
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    mode = os.getenv("TELEGRAM_MODE", "polling").strip().lower()
+    if token and token != "YOUR_TELEGRAM_BOT_TOKEN_HERE" and mode != "webhook":
+        def _run_bot():
+            try:
+                from telegram_bot import PhishGuardTelegramBot
+                bot = PhishGuardTelegramBot(token)
+                bot.run_polling()
+            except Exception as exc:
+                print(f"[TELEGRAM BOT ERROR] {exc!r}")
+
+        threading.Thread(target=_run_bot, name="TelegramSOCBot", daemon=True).start()
+        print("[PhishGuard AI] Integrated Telegram SOC Bot thread started.")
+    yield
+
+
 app = FastAPI(
     title="PhishGuard AI",
     description="Intelligent Phishing URL Risk Analyzer - учебный проект по кибербезопасности",
     version="0.1.0",
+    lifespan=lifespan,
 )
 
 # CORS: на случай, если кто-то всё же откроет frontend отдельно (другой порт/

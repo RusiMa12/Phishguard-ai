@@ -10,7 +10,7 @@ from typing import List, Dict, Any
 import re
 from urllib.parse import urlparse
 from url_features import extract_features
-from ml_url_model import predict_probability
+from ml_url_model import predict_probability, predict_probabilities_batch
 
 # O'zbekistonning eng ommabop 10 ta brendi
 UZBEK_BRAND_PRESETS = [
@@ -233,21 +233,35 @@ def scan_brand_impersonation(brand_id: str, custom_name: str = "", custom_domain
 
     raw_mutations = generate_brand_mutations(brand_name, official_domain)
 
-    # ML va Leksik Tahlil integratsiyasi
+    # ML va Leksik Tahlil integratsiyasi (vektorlashgan paketli tahlil)
     scored_results = []
     high_risk_count = 0
     critical_count = 0
 
-    for m in raw_mutations:
+    extracted_list = []
+    valid_indices = []
+    for idx, m in enumerate(raw_mutations):
         clone_url = f"https://{m['clone_domain']}/"
         try:
-            features = extract_features(clone_url)
-            ml_prob = predict_probability(features)
-            if ml_prob is not None:
-                ml_score = round(ml_prob * 100, 1)
-            else:
-                ml_score = m["heuristic_score"]
+            extracted_list.append(extract_features(clone_url))
+            valid_indices.append(idx)
         except Exception:
+            pass
+
+    batch_probs = [None] * len(raw_mutations)
+    if extracted_list:
+        try:
+            preds = predict_probabilities_batch(extracted_list)
+            for idx, prob in zip(valid_indices, preds):
+                batch_probs[idx] = prob
+        except Exception:
+            pass
+
+    for idx, m in enumerate(raw_mutations):
+        ml_prob = batch_probs[idx]
+        if ml_prob is not None:
+            ml_score = round(ml_prob * 100, 1)
+        else:
             ml_score = m["heuristic_score"]
 
         # Final consensus score for this clone

@@ -8,20 +8,19 @@ samaradorligi ko'rsatkichlari.
 """
 
 from pathlib import Path
-import joblib
+import ml_url_model
+import ml_exe_model
 
-URL_MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "url_model.pkl"
-EXE_MODEL_PATH = Path(__file__).resolve().parent.parent / "models" / "exe_model.pkl"
+_metrics_cache = None
 
 
 def get_scientific_metrics() -> dict:
-    # 1. URL Model Real Data
-    url_bundle = None
-    if URL_MODEL_PATH.exists():
-        try:
-            url_bundle = joblib.load(URL_MODEL_PATH)
-        except Exception:
-            url_bundle = None
+    global _metrics_cache
+    if _metrics_cache is not None:
+        return _metrics_cache
+
+    # 1. Reuse already cached URL Model in memory (prevents duplicate 240MB disk load & timeout)
+    url_bundle = ml_url_model._load_model()
 
     url_metrics = url_bundle.get("metrics", {}) if url_bundle else {}
 
@@ -134,13 +133,8 @@ def get_scientific_metrics() -> dict:
                 "importance_pct": round(float(imp) * 100, 1)
             })
 
-    # 2. EXE Model Real Data
-    exe_bundle = None
-    if EXE_MODEL_PATH.exists():
-        try:
-            exe_bundle = joblib.load(EXE_MODEL_PATH)
-        except Exception:
-            exe_bundle = None
+    # 2. Reuse cached EXE Model in memory
+    exe_bundle = ml_exe_model._load_model()
 
     exe_metrics = exe_bundle.get("metrics", {}) if exe_bundle else {}
 
@@ -207,8 +201,8 @@ def get_scientific_metrics() -> dict:
                 "importance_pct": round(float(imp) * 100, 1)
             })
 
-    # Return comprehensive scientific package
-    return {
+    # Return comprehensive scientific package (cached in memory)
+    _metrics_cache = {
         "url_model": {
             "name": "URL Phishing Classifier (Random Forest)",
             "algorithm": url_metrics.get("algorithm", "RandomForest"),
@@ -275,3 +269,4 @@ def get_scientific_metrics() -> dict:
             "zero_day_coverage": "VirusTotal bazasida bo'lmagan yangi tahdidlarning 95%+ qismi lokal tahlilda ushlanadi"
         }
     }
+    return _metrics_cache

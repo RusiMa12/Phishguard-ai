@@ -504,4 +504,20 @@ def verify_credentials(user: Dict[str, Any] = Depends(get_current_role)):
     }
 
 
+@router.post("/telegram/webhook")
+async def telegram_webhook(payload: Dict[str, Any]):
+    """
+    Telegram Webhook qabul qiluvchi endpoint (bulutli serverlar uchun).
+    """
+    import os
+    token = os.getenv("TELEGRAM_BOT_TOKEN", "").strip()
+    if not token or token == "YOUR_TELEGRAM_BOT_TOKEN_HERE":
+        raise HTTPException(status_code=503, detail="TELEGRAM_BOT_TOKEN is not configured.")
+    from telegram_bot import PhishGuardTelegramBot
+    bot = PhishGuardTelegramBot(token)
+    await run_in_threadpool(bot.process_update, payload)
+    return {"ok": True}
+
+
+
 

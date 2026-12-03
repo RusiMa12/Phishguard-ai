@@ -252,7 +252,7 @@ def main():
         "metrics": metrics,
         "hyperparameters": winner_params,
         "trained_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-    }, MODEL_OUTPUT_PATH)
+    }, MODEL_OUTPUT_PATH, compress=3)
     print("   Готово.")
 
 

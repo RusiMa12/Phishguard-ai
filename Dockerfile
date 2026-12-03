@@ -32,9 +32,10 @@ COPY frontend/ frontend/
 # либо подключаются как volume в docker-compose.yml, чтобы не терять их
 # при пересборке образа.
 RUN mkdir -p models data reports
+COPY models/ models/
 
 WORKDIR /app/backend
 EXPOSE 8000
 
-# Без --reload - это флаг для разработки, в контейнере он не нужен
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "8000"]
+# Dynamic PORT support for Railway, Render, Fly.io, Cloud Run
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]
