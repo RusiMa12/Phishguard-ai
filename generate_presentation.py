@@ -230,8 +230,8 @@ def create_presentation():
 
     cards_data = [
         ("1. INTAKE", ["URL / EXE / APK", "Hajm cheklovi", "Path sanitization"], "📥"),
-        ("2. HEURISTICS", ["26 leksik belgi", "PE W+X & Entropiya", "APK ruxsatnomalar"], "🔍"),
-        ("3. AI ENGINE", ["Random Forest URL", "Random Forest PE", "VirusTotal v3"], "🧠"),
+        ("2. HEURISTICS", ["34 leksik belgi", "WHOIS domen yoshi + SSL", "PE W+X & APK ruxsatlar"], "🔍"),
+        ("3. AI ENGINE", ["1.2M URL Gibrid AI", "XGBoost + Char N-Gram", "PE ML + VirusTotal v3"], "🧠"),
         ("4. RISK FUSION", ["Zero-Day Defense", "Dinamik vaznlar", "0-100% Risk Score"], "⚖️"),
         ("5. FORENSICS", ["Explainable AI (XAI)", "YARA 4.x Qoidasi", "SOC PDF Hisobot"], "📊")
     ]
@@ -240,37 +240,35 @@ def create_presentation():
         pos_x = Inches(0.8 + idx * 2.38)
         add_card(s4, pos_x, Inches(1.8), w, Inches(4.8), title, items, badge=icon, title_color=COLOR_CYAN)
 
-    set_speaker_notes(s4, "Slaydda PhishGuard AI ning 5 pog'onali axborot oqimi ko'rsatilgan. 1-bosqichda kiruvchi obyektlar sanitizatsiya qilinadi. 2-bosqichda statik evristik belgilar ajratiladi. 3-bosqichda o'rgatilgan Random Forest modeli va VirusTotal ulanadi. 4-bosqichda biz ishlab chiqqan Risk Fusion mexanizmi barchasini yagona ballga keltiradi. 5-bosqichda esa XAI tushuntirish, YARA qoidasi va rasmiy PDF hisobot shakllantiriladi.")
+    set_speaker_notes(s4, "Slaydda PhishGuard AI ning 5 pog'onali axborot oqimi ko'rsatilgan. 1-bosqichda kiruvchi obyektlar sanitizatsiya qilinadi. 2-bosqichda 34 ta leksik belgi, real vaqtda domen yoshi (RDAP/WHOIS) va SSL sertifikati tekshiriladi. 3-bosqichda 1 200 000 ta real havolada o'qitilgan gibrid AI modeli va VirusTotal ulanadi. 4-bosqichda Risk Fusion mexanizmi barchasini yagona ballga keltiradi. 5-bosqichda XAI tushuntirish, YARA qoidasi va rasmiy PDF hisobot shakllantiriladi.")
 
     # ========================================================
     # 5-SLAYD: URL SCANNER VA MACHINE LEARNING
     # ========================================================
     s5 = prs.slides.add_slide(blank_layout)
     set_slide_background(s5)
-    add_header(s5, "1-Qatlam: Veb-Havolalar (URL) Tahlili va Random Forest ML")
+    add_header(s5, "1-Qatlam: URL Tahlili — 1 200 000 Real Havolada O'qitilgan Gibrid AI")
 
     add_card(s5, Inches(0.8), Inches(1.8), Inches(5.6), Inches(4.8),
-             "26 Ta Leksik-Strukturaviy Belgilar",
-             ["URL, Hostname va Path belgilar uzunligi (scheme-siz).",
-              "Shannon Entropiyasi — avtomatik DGA (Domain Generation Algorithm) domenlarini aniqlash.",
-              "To'g'ridan-to'g'ri IP-manzil orqali ochilgan xostlar.",
-              "Gomoglif va Punycode (IDN) almashtirishlari.",
-              "Qisqartirilgan havolalar (bit.ly, tinyurl) va xavfli TLDlar.",
-              "Shubhali kalit so'zlar: login, verify, banking, update, confirm."],
+             "Real Ma'lumotlar Bazasi (3.5M dan saralangan 1.2M)",
+             ["Xavfsiz (600 000): Tranco Top 1M, Cisco Umbrella Top 1M, rasmiy .uz portallar.",
+              "Phishing (600 000): Phishing.Database, CERT.PL, PhishTank, OpenPhish, URLhaus, Blocklist Fraud.",
+              "Jami 3 533 614 ta unikal real yozuvdan 1:1 balanslangan korpus.",
+              "Anti-bias: ikki sinfda ham '/path'li havolalar soni teng (59 769).",
+              "Gibrid arxitektura: XGBoost Histogram (34 strukturaviy belgi) + Char N-Gram TF-IDF (400k) + Logistic Regression."],
              badge="🌐", title_color=COLOR_CYAN)
 
     add_card(s5, Inches(6.8), Inches(1.8), Inches(5.6), Inches(4.8),
-             "ML Natijalari (133k Balanslangan Dataset)",
-             ["Algoritm: Random Forest Classifier (200 ta daraxt).",
-              "Optimizatsiya: RandomizedSearchCV + 5-Fold Cross-Validation.",
-              "Accuracy (Aniqlik): 88.0%",
-              "Precision (Aniqlik darajasi): 88.4%",
-              "Recall (To'liqlik ko'rsatkichi): 87.7%",
-              "F1-Score (Garmonik o'rtacha): 88.0%",
-              "XGBoost taqqoslashi: 87.1% (Random Forest barqarorroq bo'ldi)."],
+             "Natijalar (240 000 ta ko'rilmagan test havola)",
+             ["Accuracy: 90.68%",
+              "Precision: 93.09%  |  Recall: 87.90%",
+              "F1-Score: 90.42%",
+              "ROC-AUC: 0.9653",
+              "Tezlik: 7.85 ms / havola  |  Model hajmi: 10.15 MB",
+              "Real .uz va global benchmark: 12/12 (100%)."],
              badge="📈", title_color=COLOR_GREEN)
 
-    set_speaker_notes(s5, "Veb-havolalar tahlilida 26 ta leksik xususiyat ajratiladi. Shannon entropiyasi avtomatik generatsiya qilingan fishing domenlarini ushlashda yuqori samaradorlik ko'rsatdi. Biz 133 090 ta balanslangan ma'lumotlar to'plamida Random Forest va XGBoost algoritmlarini solishtirdik. Random Forest 5 bosqichli kross-validatsiyada 88.0% F1-score ko'rsatkichini berib, yuqori barqarorlikni namoyish etdi.")
+    set_speaker_notes(s5, "URL tahlil modeli 3,5 milliondan ortiq real manbadan saralangan 1 200 000 ta havolada o'qitildi: yarmi Tranco va Cisco Umbrella reytingidagi haqiqiy saytlar, yarmi esa xalqaro phishing bazalaridagi haqiqiy fishing havolalar. Model ilgari ko'rmagan 240 ming havolada 90,7% aniqlik va 0,965 ROC-AUC ko'rsatdi. Muhim jihati: biz kichik sun'iy bazada 97% olish o'rniga, real dunyoga yaqin murakkab bazada halol baholashni tanladik.")
 
     # ========================================================
     # 6-SLAYD: WINDOWS PE (EXE) FORENSIK TAHLILI
@@ -295,7 +293,8 @@ def create_presentation():
               "T1055.012 (Process Hollowing): NtUnmapViewOfSection, SetThreadContext, ResumeThread.",
               "T1056.001 (Keylogging): SetWindowsHookEx, GetAsyncKeyState.",
               "T1497 (Defense Evasion): IsDebuggerPresent, CheckRemoteDebugger.",
-              "T1486 (Ransomware Strings): 'vssadmin delete shadows', 'wbadmin' buyruqlarining xom baytlarda uchrashi."],
+              "T1486 (Ransomware Strings): 'vssadmin delete shadows', 'wbadmin' buyruqlarining xom baytlarda uchrashi.",
+              "PE ML Modeli (6 000 namuna): Accuracy 98.92% | F1 98.91% | ROC-AUC 0.9997."],
              badge="⚔️", title_color=COLOR_RED)
 
     set_speaker_notes(s6, "Windows ijro fayllari tahlilida `pefile` kutubxonasi orqali fayl sarlavhalari, entropiya va import jadvallari tekshiriladi. Eng katta yutug'imiz — xavfli Win32 API funksiyalarini alohida emas, MITRE ATT&CK hujum klasterlariga birlashtirganimizdir. Agar dasturda xotiraga joy ajratish va masofadan oqim yaratish birgalikda aniqlansa, tizim buni Process Injection deb to'g'ri baholaydi.")
@@ -408,7 +407,39 @@ def create_presentation():
     set_speaker_notes(s10, "Global antiviruslar Payme yoki Click O'zbekiston uchun qanchalik muhim to'lov tizimi ekanligini bilmaydi. Biz yaratgan 'Brend Radari' 10 dan ortiq milliy bank va portallarning klon domenlarini, kirill harflari orqali yozilgan gomoglif soxta saytlarni va ko'p bo'g'inli ccSLD zonalarini to'liq hisobga oladi. Bu esa xalqaro tizimlarga qaraganda mahalliy fishingni ancha erta aniqlash imkonini beradi.")
 
     # ========================================================
-    # 11-SLAYD: JONLI EKOSISTEMA VA TATBIQ
+    # 11-SLAYD (YANGI): AVTONOM MLOps + ACTIVE LEARNING + ZERO-DAY
+    # ========================================================
+    s_ml = prs.slides.add_slide(blank_layout)
+    set_slide_background(s_ml)
+    add_header(s_ml, "Avtonom MLOps: Har Hafta Yangi Tahdidlarga Moslashuvchi AI")
+
+    mlops_cards = [
+        ("🔁 Haftalik Avto-O'qitish", ["GitHub Actions: har yakshanba 08:00 (Toshkent)",
+                                      "Yangi PhishTank, OpenPhish, CERT.PL, Phishing.Database",
+                                      "1.2M korpus qayta yig'iladi va model qayta o'qitiladi",
+                                      "Yangi model avtomatik main branchga yuklanadi"], COLOR_CYAN),
+        ("✅ Sifat Darvozasi", ["Accuracy ≥ 85%, ROC-AUC ≥ 0.90",
+                               "Model hajmi ≤ 45 MB",
+                               "Real .uz benchmark testlari",
+                               "Sifat tushsa — eski model saqlanib qoladi"], COLOR_GREEN),
+        ("🧠 Active Learning", ["Veb-saytda va Telegram botda tugmalar:",
+                               "'Xavfsiz' / 'Phishing' deb belgilash",
+                               "custom_urls.csv bazasiga yoziladi",
+                               "Keyingi siklda AI o'z xatosidan o'rganadi"], COLOR_BLUE),
+        ("🕵️ Zero-Day Qatlam", ["Real vaqtda RDAP/WHOIS domen yoshi",
+                               "< 30 kunlik domen: +20 xavf bali",
+                               "SSL/TLS sertifikat haqiqiyligi",
+                               "Yaroqsiz sertifikat: +15 xavf bali"], COLOR_YELLOW),
+    ]
+    w_m = Inches(2.78)
+    for idx, (title, items, color) in enumerate(mlops_cards):
+        pos_x = Inches(0.8 + idx * 2.97)
+        add_card(s_ml, pos_x, Inches(1.8), w_m, Inches(4.8), title, items, title_color=color)
+
+    set_speaker_notes(s_ml, "PhishGuard AI bir marta o'qitilib qotib qolgan statik model emas. GitHub Actions orqali har yakshanba tizim yangi real phishing bazalarini avtomatik yuklab, modelni qayta o'qitadi, sifat darvozasidan o'tkazadi va faqat sifat talablariga javob bersa yangilaydi. Foydalanuvchilar esa veb-sayt va Telegram bot orqali xato natijalarni belgilab, AI ni o'qitishda ishtirok etadi. Bundan tashqari, hali hech qaysi bazada bo'lmagan yangi domenlarni ushlash uchun domen yoshi va SSL sertifikati real vaqtda tekshiriladi.")
+
+    # ========================================================
+    # 12-SLAYD: JONLI EKOSISTEMA VA TATBIQ
     # ========================================================
     s11 = prs.slides.add_slide(blank_layout)
     set_slide_background(s11)
@@ -417,8 +448,8 @@ def create_presentation():
     ecosystem = [
         ("🌐 Jonli Veb-SOC", ["https://phishguard-soc.netlify.app", "Netlify CDN global tarmog'i", "Glassmorphism interfeys"], COLOR_CYAN),
         ("🧩 Chrome Kengaytmasi", ["Manifest V3 arxitekturasi", "Real vaqtda saytni tekshirish", "Xavfli saytni avtomatik bloklash"], COLOR_BLUE),
-        ("🤖 Telegram SOC Bot", ["Mobil qurilmalar uchun", "Havola va fayllarni skanerlash", "PDF xulosani bot orqali olish"], COLOR_GREEN),
-        ("🐙 GitHub Open-Source", ["RusiMa12/Phishguard-ai", "Avtomatlashtirilgan CI/CD", "MIT ochiq litsenziyasi"], COLOR_YELLOW)
+        ("🤖 Telegram SOC Bot", ["Mobil qurilmalar uchun", "Havola va fayllarni skanerlash", "Active Learning tugmalari"], COLOR_GREEN),
+        ("🐙 GitHub Open-Source", ["RusiMa12/Phishguard-ai", "CI/CD + Haftalik MLOps", "MIT ochiq litsenziyasi"], COLOR_YELLOW)
     ]
     w_e = Inches(2.78)
     for idx, (title, items, color) in enumerate(ecosystem):
@@ -438,8 +469,9 @@ def create_presentation():
              "Asosiy Xulosalar & Amaliy Qiymat",
              ["1. Ko'p pog'onali tahlil orqali tahdidlarni aniqlash samaradorligi an'anaviy usullarga nisbatan 25-30% ga oshirildi.",
               "2. Zero-Day tahdidlarni lokal statik tahlil orqali ushlab qolish mexanizmi isbotlandi.",
-              "3. 88% aniqlikka ega Random Forest ML modeli va XAI moduli muvaffaqiyatli integratsiya qilindi.",
-              "4. Iqtisodiy samara: Xorijiy qimmatbaho litsenziyalarga muqobil bepul milliy kiber-qalqon yaratildi."],
+              "3. 1 200 000 real havolada o'qitilgan gibrid AI (ROC-AUC 0.965) va XAI moduli integratsiya qilindi.",
+              "4. Har hafta avtomatik qayta o'qitiluvchi MLOps va Active Learning sikli yaratildi.",
+              "5. Iqtisodiy samara: Xorijiy qimmatbaho litsenziyalarga muqobil bepul milliy kiber-qalqon yaratildi."],
              badge="✅", title_color=COLOR_GREEN)
 
     add_card(s12, Inches(6.8), Inches(1.8), Inches(5.6), Inches(4.8),

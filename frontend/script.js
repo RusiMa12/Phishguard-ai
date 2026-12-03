@@ -6057,6 +6057,9 @@ function showResult(data) {
 
   lastUrlResult = data;
 
+  const fbStatus = document.getElementById("url-feedback-status");
+  if (fbStatus) fbStatus.textContent = "";
+
 
 
   gaugeUrlEl.textContent = data.url;
@@ -11496,6 +11499,40 @@ document.addEventListener("keydown", (e) => {
 
 
 document.getElementById("url-export-json-btn")?.addEventListener("click", () => exportJson(lastUrlResult, "url"));
+
+async function submitActiveLearningFeedback(label) {
+  const statusEl = document.getElementById("url-feedback-status");
+  if (!lastUrlResult || !lastUrlResult.url) return;
+  if (statusEl) {
+    statusEl.style.color = "#38bdf8";
+    statusEl.textContent = "Saqlanmoqda...";
+  }
+  try {
+    const resp = await fetch("/api/feedback", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ url: lastUrlResult.url, label, source: "web" }),
+    });
+    const out = await resp.json();
+    if (resp.ok && statusEl) {
+      statusEl.style.color = "#4ade80";
+      statusEl.textContent = label === 0
+        ? "✅ Xavfsiz sifatida Active Learning bazasiga saqlandi!"
+        : "🚨 Phishing sifatida Active Learning bazasiga saqlandi!";
+    } else if (statusEl) {
+      statusEl.style.color = "#f87171";
+      statusEl.textContent = out.detail || "Saqlashda xatolik.";
+    }
+  } catch (err) {
+    if (statusEl) {
+      statusEl.style.color = "#f87171";
+      statusEl.textContent = "Server bilan aloqa xatosi.";
+    }
+  }
+}
+
+document.getElementById("feedback-safe-btn")?.addEventListener("click", () => submitActiveLearningFeedback(0));
+document.getElementById("feedback-phish-btn")?.addEventListener("click", () => submitActiveLearningFeedback(1));
 
 
 

@@ -60,7 +60,8 @@ from apk_analyzer import (
     parse_apk, compute_hashes as compute_apk_hashes, calculate_static_risk as calculate_apk_static_risk,
     InvalidApkError, MAX_FILE_SIZE as MAX_APK_SIZE,
 )
-from services import virustotal
+from services import virustotal, domain_intel, feedback_store
+import hashlib
 from risk_fusion import fuse_scores, combine_final
 from xai_explainer import explain_url_decision, explain_exe_decision, explain_apk_decision
 from pdf_report_generator import generate_soc_pdf_report
@@ -84,6 +85,7 @@ class PhishGuardTelegramBot:
         self.session = requests.Session()
         self.session.headers.update({"User-Agent": "PhishGuard-AI-SOC-Bot/2.4"})
         self.bot_info: Optional[Dict[str, Any]] = None
+        self._pending_feedback: Dict[str, str] = {}
 
     def test_connection(self) -> bool:
         """Verifies bot token with getMe."""
@@ -106,8 +108,9 @@ class PhishGuardTelegramBot:
         except Exception:
             pass
 
-    def send_message(self, chat_id: int, text: str, reply_to_message_id: Optional[int] = None) -> Optional[int]:
+    def send_message(self, chat_id: int, text: str, reply_to_message_id: Optional[int] = None, reply_markup: Optional[Dict[str, Any]] = None) -> Optional[int]:
         try:
+            import json
             payload = {
                 "chat_id": chat_id,
                 "text": text,
@@ -116,6 +119,8 @@ class PhishGuardTelegramBot:
             }
             if reply_to_message_id:
                 payload["reply_to_message_id"] = reply_to_message_id
+            if reply_markup:
+                payload["reply_markup"] = json.dumps(reply_markup)
 
             resp = self.session.post(f"{self.api_base}/sendMessage", data=payload, timeout=15)
             data = resp.json()
@@ -185,9 +190,14 @@ class PhishGuardTelegramBot:
         ml_probability = predict_url_probability(features)
         local = combine_with_ml(rule_result, ml_probability, features["hostname"])
 
+        intel = domain_intel.inspect_domain(features.get("hostname"))
+        adjusted_score = max(0, min(100, local["final_score"] + int(intel.get("score_delta", 0))))
+        combined_reasons = list(local["reasons"]) + list(intel.get("reasons", []))
+        combined_positives = list(local["positive_signals"]) + list(intel.get("positive_signals", []))
+
         vt_result = virustotal.lookup_url(url)
         fused = fuse_scores(
-            local["final_score"], local["reasons"], local["positive_signals"], vt_result, subject="URL"
+            adjusted_score, combined_reasons, combined_positives, vt_result, subject="URL"
         )
         final_score = fused["final_score"]
         risk_level, classification = score_to_level(final_score)
@@ -569,7 +579,17 @@ class PhishGuardTelegramBot:
                 self.send_chat_action(chat_id, "typing")
                 try:
                     resp_text, pdf_bytes = self.analyze_url(target_url)
-                    self.send_message(chat_id, resp_text, reply_to_message_id=msg_id)
+                    url_key = hashlib.md5(target_url.encode("utf-8", errors="ignore")).hexdigest()[:12]
+                    self._pending_feedback[url_key] = target_url
+                    if len(self._pending_feedback) > 1000:
+                        self._pending_feedback.clear()
+                    kb = {
+                        "inline_keyboard": [[
+                            {"text": "✅ Xavfsiz (AI o'qitish)", "callback_data": f"fb:0:{url_key}"},
+                            {"text": "🚨 Phishing (AI o'qitish)", "callback_data": f"fb:1:{url_key}"},
+                        ]]
+                    }
+                    self.send_message(chat_id, resp_text, reply_to_message_id=msg_id, reply_markup=kb)
                     domain_slug = re.sub(r"[^a-zA-Z0-9]", "_", target_url[:30])
                     doc_name = f"PhishGuard_SOC_Report_{domain_slug}.pdf"
                     self.send_document(chat_id, pdf_bytes, doc_name, caption=f"📄 Rasmiy SOC Ekspertiza Hisoboti: {target_url[:35]}")
@@ -590,10 +610,37 @@ class PhishGuardTelegramBot:
     # Polling Loop & Webhook Update Processor
     # -------------------------------------------------------------
 
+    def handle_callback_query(self, cq: Dict[str, Any]):
+        """Handles Active Learning inline feedback buttons."""
+        cq_id = cq.get("id")
+        data = str(cq.get("data", ""))
+        chat_id = cq.get("message", {}).get("chat", {}).get("id")
+        if data.startswith("fb:"):
+            parts = data.split(":", 2)
+            if len(parts) == 3 and parts[1] in ("0", "1"):
+                label = int(parts[1])
+                url = self._pending_feedback.get(parts[2])
+                if url:
+                    try:
+                        feedback_store.record_url_feedback(url, label, source="telegram")
+                        msg = "✅ Xavfsiz sifatida Active Learning bazasiga saqlandi!" if label == 0 else "🚨 Phishing sifatida Active Learning bazasiga saqlandi!"
+                    except Exception:
+                        msg = "⚠️ Saqlashda xatolik."
+                else:
+                    msg = "⏳ Ushbu havola muddati tugagan, iltimos qayta yuboring."
+                try:
+                    self.session.post(f"{self.api_base}/answerCallbackQuery", data={"callback_query_id": cq_id, "text": msg}, timeout=5)
+                except Exception:
+                    pass
+                if chat_id and url:
+                    self.send_message(chat_id, f"🧠 <b>Active Learning:</b> {msg}\n<code>{url[:80]}</code>")
+
     def process_update(self, update: Dict[str, Any]):
         """Processes a single Telegram Update payload (shared by polling and webhook)."""
         if "message" in update:
             self.handle_message(update["message"])
+        elif "callback_query" in update:
+            self.handle_callback_query(update["callback_query"])
 
     def delete_webhook(self):
         """Ensures any stale webhook is removed before starting getUpdates long-polling."""

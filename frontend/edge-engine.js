@@ -1599,24 +1599,24 @@
         exe_model: {
           name: "Windows PE Malware Classifier",
           algorithm: "Random Forest PE Classifier",
-          dataset_name: "Windows System32 Real Binaries + Adversarial PE Profiles",
-          total_dataset_size: 500,
-          train_set_size: 400,
-          test_set_size: 100,
-          accuracy: 0.98,
-          precision: 0.9615,
-          recall: 1.0,
-          f1_score: 0.9804,
-          roc_auc: 1.0,
+          dataset_name: "Windows System32/SysWOW64 Real Binaries + 6-Family PE Profiles (6,000)",
+          total_dataset_size: 6000,
+          train_set_size: 4800,
+          test_set_size: 1200,
+          accuracy: 0.9892,
+          precision: 0.9916,
+          recall: 0.9867,
+          f1_score: 0.9891,
+          roc_auc: 0.9997,
           inference_time_ms: 1.4,
-          confusion_matrix: { tp: 50, tn: 48, fp: 2, fn: 0, total: 100 },
+          confusion_matrix: { tp: 592, tn: 595, fp: 5, fn: 8, total: 1200 },
           top_features: [
-            { feature: "max_section_entropy", label_uz: "Bo'limning maksimal entropiyasi", label_en: "Maximum section entropy", label_ru: "Максимальная энтропия секций", importance: 0.3414, importance_pct: 34.1 },
-            { feature: "has_writable_executable_section", label_uz: "W+X (Yozish va bajarish) bo'limi", label_en: "Writable + Executable (W+X) section", label_ru: "Секция с правами W+X", importance: 0.1549, importance_pct: 15.5 },
-            { feature: "imported_function_count", label_uz: "Import qilinuvchi funksiyalar soni", label_en: "Imported API function count", label_ru: "Количество импортируемых API", importance: 0.1089, importance_pct: 10.9 },
-            { feature: "imported_dll_count", label_uz: "Bog'langan dinamik kutubxonalar (DLL)", label_en: "Linked dynamic libraries (DLL)", label_ru: "Подключенные библиотеки (DLL)", importance: 0.1087, importance_pct: 10.9 },
-            { feature: "number_of_sections", label_uz: "PE bo'limlari umumiy soni", label_en: "Total PE section count", label_ru: "Общее количество секций PE", importance: 0.0952, importance_pct: 9.5 },
-            { feature: "overlay_size", label_uz: "Fayl ustki qatlami (overlay) hajmi", label_en: "Overlay data size", label_ru: "Размер оверлея файла", importance: 0.0559, importance_pct: 5.6 },
+            { feature: "max_section_entropy", label_uz: "Bo'limning maksimal entropiyasi", label_en: "Maximum section entropy", label_ru: "Максимальная энтропия секций", importance: 0.2114, importance_pct: 21.1 },
+            { feature: "imported_dll_count", label_uz: "Bog'langan dinamik kutubxonalar (DLL)", label_en: "Linked dynamic libraries (DLL)", label_ru: "Подключенные библиотеки (DLL)", importance: 0.1358, importance_pct: 13.6 },
+            { feature: "has_writable_executable_section", label_uz: "W+X (Yozish va bajarish) bo'limi", label_en: "Writable + Executable (W+X) section", label_ru: "Секция с правами W+X", importance: 0.1057, importance_pct: 10.6 },
+            { feature: "has_valid_timestamp", label_uz: "Kompilyatsiya vaqti haqiqiyligi", label_en: "Compilation timestamp validity", label_ru: "Достоверность времени компиляции", importance: 0.0784, importance_pct: 7.8 },
+            { feature: "overlay_size", label_uz: "Fayl ustki qatlami (overlay) hajmi", label_en: "Overlay data size", label_ru: "Размер оверлея файла", importance: 0.0751, importance_pct: 7.5 },
+            { feature: "file_size", label_uz: "Faylning umumiy hajmi", label_en: "Total file size", label_ru: "Общий размер файла", importance: 0.0548, importance_pct: 5.5 },
           ],
         },
         hybrid_fusion: {
@@ -2138,6 +2138,15 @@
     } else if (path === "/api/yara/generate" && method === "POST") {
       const payload = typeof options.body === "string" ? JSON.parse(options.body || "{}") : {};
       result = handleYaraGenerate(payload);
+    } else if (path === "/api/feedback" && method === "POST") {
+      const payload = typeof options.body === "string" ? JSON.parse(options.body || "{}") : {};
+      try {
+        const key = "phishguard_edge_feedback_v1";
+        const prev = JSON.parse(localStorage.getItem(key) || "[]");
+        prev.push({ url: String(payload.url || ""), label: Number(payload.label), at: new Date().toISOString() });
+        localStorage.setItem(key, JSON.stringify(prev.slice(-500)));
+      } catch (_) {}
+      result = { status: 200, body: { status: "saved", url: payload.url, label: Number(payload.label), source: "edge" } };
     } else if (path === "/api/analyze" && method === "POST") {
       const payload = typeof options.body === "string" ? JSON.parse(options.body || "{}") : {};
       result = handleAnalyzeUrl(payload);

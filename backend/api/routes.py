@@ -28,7 +28,7 @@ from apk_analyzer import (
     compute_hashes as compute_apk_hashes, parse_apk, calculate_static_risk as calculate_apk_static_risk,
     InvalidApkError, MAX_FILE_SIZE as MAX_APK_SIZE,
 )
-from services import virustotal, geolocator, sandbox
+from services import virustotal, geolocator, sandbox, domain_intel, feedback_store
 from risk_fusion import combine_final, fuse_scores
 from rate_limit import enforce_rate_limit, get_rate_limiter_status
 from xai_explainer import explain_url_decision, explain_exe_decision, explain_apk_decision
@@ -70,12 +70,25 @@ def analyze_url(request: AnalyzeRequest, submit_if_unknown: bool = False, _rl: N
     ml_probability = predict_probability(features)
     local = combine_with_ml(rule_result, ml_probability, features["hostname"])
 
+    intel = domain_intel.inspect_domain(features.get("hostname"))
+    features["domain_intel"] = {
+        "domain_age_days": intel.get("domain_age_days"),
+        "created_date": intel.get("created_date"),
+        "registrar": intel.get("registrar"),
+        "ssl_valid": intel.get("ssl_valid"),
+        "ssl_issuer": intel.get("ssl_issuer"),
+        "ssl_days_remaining": intel.get("ssl_days_remaining"),
+    }
+    adjusted_score = max(0, min(100, local["final_score"] + int(intel.get("score_delta", 0))))
+    combined_reasons = list(local["reasons"]) + list(intel.get("reasons", []))
+    combined_positives = list(local["positive_signals"]) + list(intel.get("positive_signals", []))
+
     vt_result = virustotal.lookup_url(request.url)
     if vt_result["status"] == "not_found" and submit_if_unknown:
         vt_result = virustotal.submit_url(request.url)
 
     fused = fuse_scores(
-        local["final_score"], local["reasons"], local["positive_signals"], vt_result, subject="URL",
+        adjusted_score, combined_reasons, combined_positives, vt_result, subject="URL",
     )
     final_score = fused["final_score"]
     risk_level, classification = score_to_level(final_score)
@@ -502,6 +515,21 @@ def verify_credentials(user: Dict[str, Any] = Depends(get_current_role)):
         "key_id": user.get("key_id"),
         "message": f"Foydalanuvchi tizimda muvaffaqiyatli tasdiqlandi. Roli: {user.get('role')}",
     }
+
+
+@router.post("/feedback")
+def submit_url_feedback(payload: Dict[str, Any], _rl: None = Depends(enforce_rate_limit)):
+    """Active Learning: saves user-corrected URL label into dataset/custom_urls.csv."""
+    url = str(payload.get("url", "")).strip()
+    try:
+        label = int(payload.get("label"))
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=422, detail="label must be 0 or 1")
+    source = str(payload.get("source", "web"))[:32]
+    try:
+        return feedback_store.record_url_feedback(url, label, source=source)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc))
 
 
 @router.post("/telegram/webhook")
