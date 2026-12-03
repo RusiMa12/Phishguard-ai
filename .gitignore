@@ -64,3 +64,6 @@ Thumbs.db
 
 # Large models / datasets (if exceeding GitHub 100MB limits)
 dataset/exe_samples/
+dataset/raw_feeds/
+dataset/urls_1m_real.csv
+dataset/urls_1m_real.csv.gz

@@ -121,6 +121,46 @@ def get_scientific_metrics() -> dict:
                 "en": "Punycode / Homoglyph domain",
                 "ru": "Punycode / Омоглифы в домене",
             },
+            "has_suspicious_tld": {
+                "uz": "Xavfli domen zonasi (TLD)",
+                "en": "Suspicious top-level domain (TLD)",
+                "ru": "Подозрительная доменная зона (TLD)",
+            },
+            "max_label_length": {
+                "uz": "Eng uzun domen bo'lagi uzunligi",
+                "en": "Maximum domain label length",
+                "ru": "Макс. длина сегмента домена",
+            },
+            "brand_impersonation": {
+                "uz": "Brend nomini soxtalashtirish",
+                "en": "Brand impersonation signal",
+                "ru": "Подделка известного бренда",
+            },
+            "hostname_digit_count": {
+                "uz": "Domen ichidagi raqamlar soni",
+                "en": "Digit count in hostname",
+                "ru": "Количество цифр в домене",
+            },
+            "hostname_hyphen_count": {
+                "uz": "Domen ichidagi chiziqchalar soni",
+                "en": "Hyphen count in hostname",
+                "ru": "Количество дефисов в домене",
+            },
+            "is_uz_tld": {
+                "uz": "Milliy .UZ domen zonasi",
+                "en": "Uzbekistan .UZ domain zone",
+                "ru": "Национальная зона .UZ",
+            },
+            "has_suspicious_port": {
+                "uz": "Nostandart tarmoq porti",
+                "en": "Non-standard network port",
+                "ru": "Нестандартный сетевой порт",
+            },
+            "has_embedded_url": {
+                "uz": "Ichki yashirin URL (Open Redirect)",
+                "en": "Embedded URL / Open Redirect",
+                "ru": "Вложенный URL (Open Redirect)",
+            },
         }
         for col, imp in sorted_feats[:8]:
             lbls = feat_labels.get(col, {"uz": col, "en": col, "ru": col})
@@ -212,9 +252,9 @@ def get_scientific_metrics() -> dict:
     # Return comprehensive scientific package (cached in memory)
     _metrics_cache = {
         "url_model": {
-            "name": "URL Phishing Classifier (Hybrid: Structural ML + Char N-Gram NLP)",
-            "algorithm": url_metrics.get("algorithm", "RandomForest"),
-            "dataset_name": "PhishTank + OpenPhish + Tranco 1M + O'zbekiston (.uz) brendlari",
+            "name": "URL Phishing Classifier (Hybrid 1.2M+: XGBoost Hist + Char N-Gram 400k NLP)",
+            "algorithm": url_metrics.get("algorithm", "Hybrid 1M+ (XGBoost Hist + Char-NGram 400k LogReg)"),
+            "dataset_name": "Tranco 1M + Cisco Umbrella 1M + Phishing.Database + CERT.PL + PhishTank + URLhaus + .UZ (1.2M Real)",
             "total_dataset_size": url_metrics.get("train_set_size", 0) + url_metrics.get("test_set_size", 0),
             "train_set_size": url_metrics.get("train_set_size", 0),
             "test_set_size": url_metrics.get("test_set_size", 0),
