@@ -1,16 +1,25 @@
-# Секреты - НИКОГДА не должны попадать внутрь образа
+# Secrets - NEVER include in Docker image
 backend/.env
 
-# Уже сгенерированные артефакты - подключаются как volume в docker-compose,
-# копировать их в образ не нужно (и models/*.pkl может быть очень большим)
-models/*.pkl
+# Runtime artifacts / local caches (keep trained models/*.pkl inside the image!)
 data/*.db
 reports/*.csv
+reports/*.pdf
 
-# Мусор разработки
+# Large raw feeds & duplicate mirrors (not needed at runtime)
+dataset/raw_feeds/
+dataset/urls_1m_real.csv.gz
+dataset/raw_urls.csv
+huggingface-space/
+extension/
+*.pptx
+*.bat
+*.ps1
+
+# Dev clutter
 **/__pycache__/
 **/*.pyc
 .git/
+.github/
 .gitignore
 *.md
-dataset/raw_urls.csv
