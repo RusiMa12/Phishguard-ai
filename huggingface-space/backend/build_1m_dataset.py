@@ -35,7 +35,9 @@ import csv
 import gzip
 import io
 import os
+import platform
 import re
+import shutil
 import subprocess
 import sys
 import tarfile
@@ -144,18 +146,20 @@ def download_file(url: str, dest: Path, timeout: int = 180) -> bool:
     if dest.exists() and dest.stat().st_size > 1000:
         return True
     dest.parent.mkdir(parents=True, exist_ok=True)
-    res = subprocess.run(
-        [
-            "curl.exe", "-s", "-L", "--ssl-no-revoke",
-            "--connect-timeout", "15",
-            "--max-time", str(timeout),
-            "-A", "PhishGuard-AI-Research/2.0",
-            "-w", "%{http_code}",
-            "-o", str(dest),
-            url,
-        ],
-        capture_output=True, text=True,
-    )
+    is_windows = platform.system() == "Windows"
+    curl_bin = shutil.which("curl.exe") if is_windows else (shutil.which("curl") or "curl")
+    cmd = [curl_bin or "curl", "-s", "-L"]
+    if is_windows:
+        cmd.append("--ssl-no-revoke")
+    cmd.extend([
+        "--connect-timeout", "15",
+        "--max-time", str(timeout),
+        "-A", "PhishGuard-AI-Research/2.0",
+        "-w", "%{http_code}",
+        "-o", str(dest),
+        url,
+    ])
+    res = subprocess.run(cmd, capture_output=True, text=True)
     code = (res.stdout or "").strip()
     if res.returncode == 0 and code.startswith("2") and dest.exists() and dest.stat().st_size > 100:
         return True
