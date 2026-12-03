@@ -254,15 +254,25 @@ def extract_features(url: str) -> dict:
 # ВАЖНО: и train_url_model.py, и ml_url_model.py используют именно этот
 # список - так гарантируется, что модель обучается и делает предсказания
 # на признаках в одинаковом порядке и формате.
+#
+# ВАЖНО (v2): "has_https" УБРАН из ML-признаков. В обучающем датасете у
+# безопасных ссылок нет схемы (http/https) вообще, поэтому модель выучила
+# ложную связь "есть https:// -> подозрительно". Протокол по-прежнему
+# учитывается rule-based движком (risk_engine.py), просто не ML-моделью.
+# Добавлены ранее "потерянные" признаки (brand_impersonation, порт,
+# вложенный URL) и несколько новых структурных признаков.
 ML_FEATURE_COLUMNS = [
     "url_length", "hostname_length", "domain_dot_count", "subdomain_count",
-    "has_ip_address", "has_https", "at_symbol_count", "hyphen_count",
+    "has_ip_address", "at_symbol_count", "hyphen_count",
     "underscore_count", "slash_count", "question_mark_count", "equals_count",
     "percent_count", "is_url_shortener", "suspicious_word_count",
     "has_punycode", "unusual_hostname_length", "path_length",
     "query_param_count", "special_char_count", "digit_ratio", "letter_ratio",
     "hostname_entropy", "has_suspicious_path", "has_suspicious_query",
     "has_suspicious_tld", "has_executable_extension", "has_double_extension",
+    "brand_impersonation", "has_suspicious_port", "has_embedded_url",
+    "hostname_digit_count", "max_label_length", "hostname_hyphen_count",
+    "is_uz_tld",
 ]
 
 
@@ -272,13 +282,22 @@ def features_to_vector(features: dict) -> dict:
     готовый для scikit-learn: булевы значения -> 0/1, список слов -> их количество.
     Строковые поля (url, hostname) и redirect_count (всегда None) не идут в ML.
     """
+    hostname = features.get("hostname") or ""
+    labels = hostname.split(".") if hostname else []
     return {
         "url_length": features["url_length"],
         "hostname_length": features["hostname_length"],
         "domain_dot_count": features["domain_dot_count"],
         "subdomain_count": features["subdomain_count"],
         "has_ip_address": int(features["has_ip_address"]),
-        "has_https": int(features["has_https"]),
+        "has_https": int(features["has_https"]),  # не входит в ML_FEATURE_COLUMNS (см. выше)
+        "brand_impersonation": int(bool(features.get("brand_impersonation"))),
+        "has_suspicious_port": int(bool(features.get("has_suspicious_port"))),
+        "has_embedded_url": int(bool(features.get("has_embedded_url"))),
+        "hostname_digit_count": sum(ch.isdigit() for ch in hostname),
+        "max_label_length": max((len(x) for x in labels), default=0),
+        "hostname_hyphen_count": hostname.count("-"),
+        "is_uz_tld": int(hostname.endswith(".uz")),
         "at_symbol_count": features["at_symbol_count"],
         "hyphen_count": features["hyphen_count"],
         "underscore_count": features["underscore_count"],

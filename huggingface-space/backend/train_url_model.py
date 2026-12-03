@@ -50,9 +50,11 @@ import numpy as np
 import pandas as pd
 import joblib
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import train_test_split, RandomizedSearchCV, cross_val_score, StratifiedKFold
 from sklearn.metrics import (
-    accuracy_score, precision_score, recall_score, f1_score,
+    accuracy_score, precision_score, recall_score, f1_score, roc_auc_score,
     confusion_matrix, classification_report,
 )
 from xgboost import XGBClassifier
@@ -67,6 +69,7 @@ SEARCH_ITER = 10               # сколько случайных комбин�
 SEARCH_CV_FOLDS = 3             # число фолдов при подборе (меньше, чем финальные 5 - для скорости)
 FINAL_CV_FOLDS = 5               # число фолдов для финальной, честной cross-validation оценки
 RANDOM_STATE = 42
+BLEND_TEXT_WEIGHT = 0.7        # вес текстовой (n-gram) модели в итоговой вероятности
 
 
 def load_dataset() -> pd.DataFrame:
@@ -161,8 +164,9 @@ def main():
     print(f"   Готово за {time.time() - start:.1f} сек. Признаков на URL: {len(ML_FEATURE_COLUMNS)}")
 
     print("3) Разделение train/test (80% / 20%, stratified)...")
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=0.2, random_state=RANDOM_STATE, stratify=y
+    X_train, X_test, y_train, y_test, urls_train, urls_test = train_test_split(
+        X, y, df["url"].astype(str).str.lower().values,
+        test_size=0.2, random_state=RANDOM_STATE, stratify=y,
     )
     print(f"   Train: {len(X_train)}  Test: {len(X_test)} (test отложен и не используется до самого конца)")
 
@@ -233,22 +237,82 @@ def main():
     for name, score in importances[:10]:
         print(f"   {name}: {score:.4f}")
 
+    # ------------------------------------------------------------------
+    # ГИБРИДНЫЙ ИИ (v2): структурная модель (числа) + текстовая модель.
+    # Структурная модель видит только длины/счётчики и не "читает" слова
+    # в ссылке (потолок ~90%). Текстовая - логистическая регрессия на
+    # символьных n-граммах (3-5 символов) TF-IDF: ловит корни слов, бренды,
+    # опечатки, шаблоны путей. Итог = взвешенное среднее вероятностей.
+    # ------------------------------------------------------------------
+    print("\n7b) Текстовая модель: char n-gram TF-IDF + LogisticRegression...")
+    start = time.time()
+    text_vectorizer = TfidfVectorizer(
+        analyzer="char", ngram_range=(3, 5), max_features=300_000,
+        sublinear_tf=True, min_df=3, dtype=np.float32,
+    )
+    Xt_train = text_vectorizer.fit_transform(urls_train)
+    Xt_test = text_vectorizer.transform(urls_test)
+    text_model = LogisticRegression(C=12, max_iter=400, solver="liblinear")
+    text_model.fit(Xt_train, y_train)
+    print(f"   Обучена за {time.time() - start:.1f} сек. Размер словаря n-грамм: {Xt_train.shape[1]}")
+
+    p_struct = winner_model.predict_proba(X_test)[:, 1]
+    p_text = text_model.predict_proba(Xt_test)[:, 1]
+    struct_metrics = winner_metrics
+    text_metrics = {
+        "accuracy": round(accuracy_score(y_test, p_text > 0.5), 4),
+        "f1_score": round(f1_score(y_test, p_text > 0.5), 4),
+    }
+    p_hybrid = BLEND_TEXT_WEIGHT * p_text + (1 - BLEND_TEXT_WEIGHT) * p_struct
+    y_hyb = (p_hybrid > 0.5).astype(int)
+    hybrid_metrics = {
+        "accuracy": round(accuracy_score(y_test, y_hyb), 4),
+        "precision": round(precision_score(y_test, y_hyb), 4),
+        "recall": round(recall_score(y_test, y_hyb), 4),
+        "f1_score": round(f1_score(y_test, y_hyb), 4),
+        "roc_auc": round(float(roc_auc_score(y_test, p_hybrid)), 4),
+    }
+    tn, fp, fn, tp = confusion_matrix(y_test, y_hyb).ravel()
+    print(f"   Структурная модель: {json.dumps(struct_metrics)}")
+    print(f"   Текстовая модель:   {json.dumps(text_metrics)}")
+    print(f"   ГИБРИД (текст {BLEND_TEXT_WEIGHT:.0%} + структура {1 - BLEND_TEXT_WEIGHT:.0%}): {json.dumps(hybrid_metrics)}")
+    print(f"   Confusion matrix гибрида: TN={tn} FP={fp} FN={fn} TP={tp}")
+
+    # Замер скорости инференса одного URL (текст + структура)
+    t0 = time.time()
+    for i in range(50):
+        text_model.predict_proba(text_vectorizer.transform([urls_test[i]]))
+        winner_model.predict_proba(X_test.iloc[[i]])
+    inference_ms = round((time.time() - t0) / 50 * 1000, 2)
+    print(f"   Среднее время анализа одного URL: {inference_ms} мс")
+
     metrics = {
-        **winner_metrics,
+        **hybrid_metrics,
         "test_set_size": int(len(y_test)),
         "train_set_size": int(len(y_train)),
         "cv_f1_mean": round(float(cv_scores.mean()), 4),
         "cv_f1_std": round(float(cv_scores.std()), 4),
-        "algorithm": winner_name,
+        "algorithm": f"Hybrid ({winner_name} + Char-NGram LogReg)",
+        "structural_algorithm": winner_name,
+        "structural_f1": struct_metrics["f1_score"],
+        "structural_accuracy": struct_metrics["accuracy"],
+        "text_f1": text_metrics["f1_score"],
+        "text_accuracy": text_metrics["accuracy"],
         "rf_test_f1": rf_metrics["f1_score"],
         "xgb_test_f1": xgb_metrics["f1_score"],
+        "confusion_matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
+        "inference_time_ms": inference_ms,
+        "blend_text_weight": BLEND_TEXT_WEIGHT,
     }
 
-    print(f"\n9) Сохранение модели ({winner_name}) в {MODEL_OUTPUT_PATH} ...")
+    print(f"\n9) Сохранение гибридной модели в {MODEL_OUTPUT_PATH} ...")
     MODEL_OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     joblib.dump({
         "model": winner_model,
         "feature_columns": ML_FEATURE_COLUMNS,
+        "text_vectorizer": text_vectorizer,
+        "text_model": text_model,
+        "blend_text_weight": BLEND_TEXT_WEIGHT,
         "metrics": metrics,
         "hyperparameters": winner_params,
         "trained_at": time.strftime("%Y-%m-%d %H:%M:%S"),

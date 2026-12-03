@@ -50,6 +50,40 @@ def get_model_metrics() -> dict:
     return bundle.get("metrics", {})
 
 
+def _normalize_for_text(url: str) -> str:
+    """Тот же формат, что при обучении: нижний регистр, без http(s)://."""
+    import re
+    return re.sub(r"^https?://", "", str(url).strip(), flags=re.IGNORECASE).lower()
+
+
+def _predict_matrix(bundle: dict, features_list: list):
+    """
+    Гибридное предсказание: структурная модель (числовые признаки) +
+    текстовая модель (char n-gram TF-IDF), если она есть в файле модели.
+    Старые модели без текстовой части продолжают работать как раньше.
+    """
+    import pandas as pd
+
+    feature_columns = bundle["feature_columns"]
+    rows = []
+    for feats in features_list:
+        vec = features_to_vector(feats)
+        rows.append([vec[col] for col in feature_columns])
+    # DataFrame с теми же именами колонок, что и при обучении (без warning scikit-learn)
+    df = pd.DataFrame(rows, columns=feature_columns)
+    p_struct = bundle["model"].predict_proba(df)[:, 1]
+
+    vectorizer = bundle.get("text_vectorizer")
+    text_model = bundle.get("text_model")
+    if vectorizer is None or text_model is None:
+        return p_struct
+
+    texts = [_normalize_for_text(f.get("url", "")) for f in features_list]
+    p_text = text_model.predict_proba(vectorizer.transform(texts))[:, 1]
+    w = float(bundle.get("blend_text_weight", 0.7))
+    return w * p_text + (1 - w) * p_struct
+
+
 def predict_probability(features: dict):
     """
     Вход:  features - словарь от extract_features() (url_features.py)
@@ -59,42 +93,17 @@ def predict_probability(features: dict):
     bundle = _load_model()
     if bundle is None:
         return None
-
-    model = bundle["model"]
-    feature_columns = bundle["feature_columns"]
-
-    vector = features_to_vector(features)
-    # Строго в том же порядке признаков, в котором модель обучалась.
-    # Передаём как DataFrame (не голый список) с теми же именами колонок,
-    # что и при обучении - иначе scikit-learn выдаёт предупреждение
-    # "X does not have valid feature names" (модель работает и без этого,
-    # но так чище и без лишнего шума в логах).
-    import pandas as pd
-    ordered_values = pd.DataFrame([[vector[col] for col in feature_columns]], columns=feature_columns)
-
-    # predict_proba возвращает [P(class=0), P(class=1)] - нам нужна P(malicious)
-    probability = model.predict_proba(ordered_values)[0][1]
-    return float(probability)
+    return float(_predict_matrix(bundle, [features])[0])
 
 
-def predict_probabilities_batch(features_list: list[dict]) -> list:
+def predict_probabilities_batch(features_list: list) -> list:
     """Векторизованное пакетное предсказание для списка признаков URL (например, для Brand Radar)."""
     if not features_list:
         return []
     bundle = _load_model()
     if bundle is None:
         return [None] * len(features_list)
-
-    model = bundle["model"]
-    feature_columns = bundle["feature_columns"]
-    import pandas as pd
-    rows = []
-    for feats in features_list:
-        vec = features_to_vector(feats)
-        rows.append([vec[col] for col in feature_columns])
-    df = pd.DataFrame(rows, columns=feature_columns)
-    probs = model.predict_proba(df)[:, 1]
-    return [float(p) for p in probs]
+    return [float(p) for p in _predict_matrix(bundle, features_list)]
 
 
 # Проверка при прямом запуске: python ml_url_model.py

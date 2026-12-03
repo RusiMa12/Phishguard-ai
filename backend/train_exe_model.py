@@ -35,7 +35,7 @@ import joblib
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.model_selection import train_test_split
 from sklearn.metrics import (
-    accuracy_score, precision_score, recall_score, f1_score,
+    accuracy_score, precision_score, recall_score, f1_score, roc_auc_score,
     confusion_matrix, classification_report,
 )
 
@@ -98,13 +98,17 @@ def main():
 
     print("4) Evaluating on the held-out test set...")
     y_pred = model.predict(X_test)
+    y_prob = model.predict_proba(X_test)[:, 1]
+    tn, fp, fn, tp = confusion_matrix(y_test, y_pred).ravel()
     metrics = {
         "accuracy": round(accuracy_score(y_test, y_pred), 4),
         "precision": round(precision_score(y_test, y_pred, zero_division=0), 4),
         "recall": round(recall_score(y_test, y_pred, zero_division=0), 4),
         "f1_score": round(f1_score(y_test, y_pred, zero_division=0), 4),
+        "roc_auc": round(float(roc_auc_score(y_test, y_prob)), 4),
         "test_set_size": int(len(y_test)),
         "train_set_size": int(len(y_train)),
+        "confusion_matrix": {"tn": int(tn), "fp": int(fp), "fn": int(fn), "tp": int(tp)},
     }
     print(json.dumps(metrics, indent=2))
     print("\nClassification report:")
@@ -123,7 +127,7 @@ def main():
         "feature_columns": EXE_ML_FEATURE_COLUMNS,
         "metrics": metrics,
         "trained_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-    }, MODEL_OUTPUT_PATH)
+    }, MODEL_OUTPUT_PATH, compress=3)
     print(f"\n6) Saved model to {MODEL_OUTPUT_PATH}")
 
 
