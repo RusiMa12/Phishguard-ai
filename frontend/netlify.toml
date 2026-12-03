@@ -2,10 +2,10 @@
 [build]
   publish = "."
 
-# API Proxy to Python FastAPI Backend (e.g. on Render, Railway, or VPS)
+# API Proxy to Live 24/7 Railway Python FastAPI + 1.2M+ AI Backend
 [[redirects]]
   from = "/api/*"
-  to = "https://phishguard-api.onrender.com/api/:splat"
+  to = "https://phishguard-backend-production-8852fcc3.up.railway.app/api/:splat"
   status = 200
   force = true
 
