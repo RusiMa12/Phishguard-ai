@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        python-version: ["3.11", "3.12"]
+        python-version: ["3.12"]
 
     steps:
       - name: Checkout Repository
@@ -38,7 +38,7 @@ jobs:
 
       - name: Verify Core Modules Syntax & Imports
         run: |
-          python -c "import sys; sys.path.insert(0, 'backend'); import url_features, risk_engine, risk_fusion, exe_analyzer, apk_analyzer, rate_limit, auth"
+          python -c "import sys; sys.path.insert(0, 'backend'); import url_features, risk_engine, risk_fusion, exe_analyzer, apk_analyzer, rate_limit, auth; from services import domain_intel, feedback_store"
 
       - name: Run Backend Integration & Health Verification
         run: |

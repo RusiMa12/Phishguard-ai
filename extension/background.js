@@ -1,10 +1,11 @@
 /**
  * PhishGuard AI - Background Service Worker (Manifest V3)
  * Real vaqt rejimida har bir ochilgan veb-sahifani fonda avtomatik tekshiradi.
- * Lokal server (localhost:8000) o'chiq bo'lganda ham ichki Edge Evristik tahlil orqali ishlaydi.
+ * 24/7 Railway 1.2M+ AI bulut serveri -> offline bo'lsa Edge Evristik fallback.
  */
 
-const API_BASE = "http://127.0.0.1:8000/api";
+const CLOUD_API_BASE = "https://phishguard-backend-production-8852fcc3.up.railway.app/api";
+const LOCAL_API_BASE = "http://127.0.0.1:8000/api";
 const scanCache = new Map();
 const BYPASS_STORAGE_KEY = "phishguard_bypass_urls";
 
@@ -105,21 +106,23 @@ async function addBypassUrl(url) {
 }
 
 async function analyzeWithFallback(url) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 2500);
-  try {
-    const response = await fetch(`${API_BASE}/analyze`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
-      signal: controller.signal,
-    });
-    clearTimeout(timer);
-    if (response.ok) {
-      return await response.json();
+  for (const base of [CLOUD_API_BASE, LOCAL_API_BASE]) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), base === CLOUD_API_BASE ? 4000 : 1500);
+    try {
+      const response = await fetch(`${base}/analyze`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url }),
+        signal: controller.signal,
+      });
+      clearTimeout(timer);
+      if (response.ok) {
+        return await response.json();
+      }
+    } catch (_) {
+      clearTimeout(timer);
     }
-  } catch (_) {
-    clearTimeout(timer);
   }
   return edgeAnalyzeUrlFallback(url);
 }
@@ -136,6 +139,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo, tab) => {
     url.includes("127.0.0.1:8000") ||
     url.includes("localhost:8000") ||
     url.includes("phishguard-soc.netlify.app") ||
+    url.includes("phishguard-backend-production-8852fcc3.up.railway.app") ||
     url.includes(chrome.runtime.id)
   ) {
     return;

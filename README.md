@@ -6,15 +6,17 @@
 *(Ko'p Pog'onali Kiberxavfsizlik va Tahdidlarni Tahlil Qilish Platformasi)*
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-phishguard--soc.netlify.app-00C7B7?style=for-the-badge&logo=netlify&logoColor=white)](https://phishguard-soc.netlify.app)
-[![Python](https://img.shields.io/badge/Python-3.11%20%7C%203.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![scikit-learn](https://img.shields.io/badge/scikit--learn-F1%20Score%2088%25-F7931E?style=for-the-badge&logo=scikitlearn&logoColor=white)](https://scikit-learn.org/)
-[![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
+[![Railway Backend](https://img.shields.io/badge/24%2F7%20API-Railway%20Live-0B0D0E?style=for-the-badge&logo=railway&logoColor=white)](https://phishguard-backend-production-8852fcc3.up.railway.app/api/health)
+[![Telegram Bot](https://img.shields.io/badge/Telegram-@phishguard__soc__bot-26A5E4?style=for-the-badge&logo=telegram&logoColor=white)](https://t.me/phishguard_soc_bot)
+[![CI Pipeline](https://github.com/RusiMa12/Phishguard-ai/actions/workflows/ci.yml/badge.svg)](https://github.com/RusiMa12/Phishguard-ai/actions/workflows/ci.yml)
+[![Weekly MLOps](https://github.com/RusiMa12/Phishguard-ai/actions/workflows/weekly_mlops_retrain.yml/badge.svg)](https://github.com/RusiMa12/Phishguard-ai/actions/workflows/weekly_mlops_retrain.yml)
+[![Python](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![Hybrid AI](https://img.shields.io/badge/1.2M%2B%20URL%20AI-ROC--AUC%200.9653-F7931E?style=for-the-badge&logo=xgboost&logoColor=white)](https://scikit-learn.org/)
 [![MIT License](https://img.shields.io/badge/License-MIT-green?style=for-the-badge)](LICENSE)
 
 <br/>
 
-**[🌐 Jonli Veb-Ilova (Live Demo)](https://phishguard-soc.netlify.app)** • **[📖 API Hujjatlari (Swagger)](http://127.0.0.1:8000/docs)** • **[📦 Chrome Extension](#-browser-extension-chrome-mv3)** • **[🤖 Telegram SOC Bot](#-telegram-soc-bot)**
+**[🌐 Jonli Veb-Ilova](https://phishguard-soc.netlify.app)** • **[📖 API Swagger](https://phishguard-backend-production-8852fcc3.up.railway.app/docs)** • **[🤖 Telegram Bot](https://t.me/phishguard_soc_bot)** • **[🎤 5 Daqiqalik Himoya Ssenariysi](HIMOYA_DEMO_SSENARIYSI.md)** • **[📦 Chrome Extension](#-browser-extension-chrome-mv3)**
 
 </div>
 
@@ -32,8 +34,9 @@ Tizim fayllarni kompyuterda ochmasdan yoki ishga tushirmasdan (**Pure In-Memory 
 
 | Qatlam | Modul | Vazifasi & Imkoniyatlari |
 | :--- | :--- | :--- |
-| 🌐 **URL Scanner** | `url_features.py` + `ml_url_model.py` | 26 ta leksik belgi (Shannon entropiyasi, IP-xostlar, gomoglif/punycode, shubhali TLDlar) + Random Forest modeli (133k+ dataset). |
-| 🖥️ **EXE Scanner** | `exe_analyzer.py` + `ml_exe_model.py` | Windows PE formatini xotirada tahlil qilish: bo'limlar entropiyasi, **W+X (Write+Execute)** xavfli xotira huquqlari, TLS Callbacks, pakerlar (UPX/Themida), Win32 API klasterlari. |
+| 🌐 **URL Scanner** | `url_features.py` + `ml_url_model.py` + `domain_intel.py` | 34 ta leksik belgi, real vaqtda **WHOIS domen yoshi + SSL** tekshiruvi hamda **1,200,000+ real URL** da o'qitilgan Gibrid AI (`XGBoost Hist + 400k Char N-Gram TF-IDF`, ROC-AUC `0.9653`, `7.85 ms`). |
+| 🖥️ **EXE Scanner** | `exe_analyzer.py` + `ml_exe_model.py` | Windows PE formatini xotirada tahlil qilish (entropiya, **W+X**, TLS Callbacks, UPX/Themida, Win32 API klasterlari) + **6,000 PE namuna** modeli (`98.92%` aniqlik). |
+| 🔁 **Avtonom MLOps & Active Learning** | `weekly_mlops_retrain.yml` + `feedback_store.py` | Har yakshanba GitHub Actions yangi **PhishTank/CERT.PL/Phishing.Database** bazalarini yuklab modelni avtomatik qayta o'qitadi; foydalanuvchi feedback tugmalari AI ni doimiy boyitadi. |
 | 📱 **APK Scanner** | `apk_analyzer.py` | `AndroidManifest.xml` tahlili, xavfli ruxsatlar kombinatsiyasi (`SYSTEM_ALERT_WINDOW` + `ACCESSIBILITY`), SMS/OTP o'g'irlash hamda O'zbekistonga xos aldov so'zlari (*"to'y"*, *"jarima"*, *"soliq"*). |
 | ⚖️ **Risk Fusion** | `risk_fusion.py` | Evristik qoidalar, ML ehtimolligi va VirusTotal natijalarini konsensus kuchi bo'yicha birlashtirish. **Zero-Day paradoksi** yechimi. |
 | 💡 **Explainable AI (XAI)** | `xai_explainer.py` | Model qarorining qora quti (black-box) bo'lib qolmasligi uchun har bir belgining xavfga qo'shgan foiz hissasini (Feature Attribution) ko'rsatish. |
